@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "847594853315",
+    "project_id": "idea-92437wf",
+    "storage_bucket": "idea-92437wf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:847594853315:android:85e17b0169ddfec00aa376",
+        "android_client_info": {
+          "package_name": "com.example.consultan_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA-bfdTOnQQ2DmUqqknq2vN3MqVlYcP6zY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

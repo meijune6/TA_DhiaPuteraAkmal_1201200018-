@@ -1,0 +1,332 @@
+import 'package:flutter/material.dart';
+import '../widgets/custom_textfield.dart';
+import '../widgets/custom_button.dart';
+import '../models/api_service.dart';
+import '../models/session_manager.dart';
+
+class LoginScreen extends StatefulWidget {
+  final String assetName;
+  const LoginScreen({Key? key, this.assetName = 'assets/login.jpg'})
+    : super(key: key);
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailC = TextEditingController();
+  final _passwordC = TextEditingController();
+
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  Future<void> _login() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // ApiService.login BALIKIN Map<String,dynamic>
+      final res = await ApiService.login(
+        email: _emailC.text.trim(),
+        password: _passwordC.text.trim(),
+      );
+
+      final user = res['user'] as Map<String, dynamic>;
+      final token = res['token'] as String;
+
+      await SessionManager.saveSession(
+        token: token,
+        name: user['name'] as String,
+        email: user['email'] as String,
+        role: user['role'] as String,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Login berhasil')));
+      Navigator.pushReplacementNamed(context, '/home');
+    } on ApiException catch (e) {
+      print('== API ERROR: $e ==');
+      setState(() {
+        _errorMessage = e.message;
+      });
+    } catch (e) {
+      print('== ERROR LAIN: $e ==');
+      setState(() {
+        _errorMessage = e.toString(); // TAMPILKAN PESAN ASLI
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _emailC.dispose();
+    _passwordC.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final primaryColor = const Color(0xFF2E7D32); // hijau utama
+
+    Widget imageWidget;
+    if (widget.assetName.toLowerCase().endsWith('.svg')) {
+      imageWidget = Icon(
+        Icons.person,
+        size: size.width * 0.25,
+        color: Colors.green.shade200,
+      );
+    } else {
+      imageWidget = Image.asset(
+        widget.assetName,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) => Icon(
+          Icons.person,
+          size: size.width * 0.25,
+          color: Colors.green.shade200,
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF3FDF3), // hijau muda
+      body: Stack(
+        children: [
+          // Background dekoratif
+          Positioned(
+            top: -size.width * 0.3,
+            left: -size.width * 0.2,
+            child: Container(
+              width: size.width * 0.7,
+              height: size.width * 0.7,
+              decoration: const BoxDecoration(
+                color: Color(0xFFD6FFE6), // hijau pastel
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -size.width * 0.25,
+            right: -size.width * 0.2,
+            child: Container(
+              width: size.width * 0.6,
+              height: size.width * 0.6,
+              decoration: const BoxDecoration(
+                color: Color(0xFFC4E9D1), // hijau pastel
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(height: 40),
+                  Text(
+                    'LOGIN',
+                    style: TextStyle(
+                      fontSize: size.width * 0.08,
+                      fontWeight: FontWeight.bold,
+                      color: primaryColor,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    width: size.width * 0.6,
+                    height: size.width * 0.6,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(32),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 16,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: imageWidget,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+
+                  // === PADDING KIRI-KANAN UNTUK FORM ===
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: size.width * 0.08,
+                    ),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        children: [
+                          if (_errorMessage != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8.0),
+                              child: Text(
+                                _errorMessage!,
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontSize: 14,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          TextFormField(
+                            controller: _emailC,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: InputDecoration(
+                              prefixIcon: Icon(
+                                Icons.email_outlined,
+                                color: primaryColor,
+                              ),
+                              hintText: 'Email',
+                              filled: true,
+                              fillColor: Colors.white,
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                borderSide: BorderSide(
+                                  color: primaryColor.withOpacity(0.25),
+                                  width: 1.5,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                borderSide: BorderSide(
+                                  color: primaryColor,
+                                  width: 1.8,
+                                ),
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                            validator: (v) {
+                              if (v == null || v.isEmpty) {
+                                return 'Email tidak boleh kosong';
+                              }
+                              if (!v.contains('@')) {
+                                return 'Format email tidak valid';
+                              }
+                              return null;
+                            },
+                          ),
+                          SizedBox(height: size.height * 0.02),
+                          TextFormField(
+                            controller: _passwordC,
+                            obscureText: true,
+                            decoration: InputDecoration(
+                              prefixIcon: Icon(
+                                Icons.lock_outline,
+                                color: primaryColor,
+                              ),
+                              hintText: 'Password',
+                              filled: true,
+                              fillColor: Colors.white,
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                borderSide: BorderSide(
+                                  color: primaryColor.withOpacity(0.25),
+                                  width: 1.5,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                borderSide: BorderSide(
+                                  color: primaryColor,
+                                  width: 1.8,
+                                ),
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                            validator: (v) {
+                              if (v == null || v.isEmpty) {
+                                return 'Password tidak boleh kosong';
+                              }
+                              if (v.length < 6) {
+                                return 'Password minimal 6 karakter';
+                              }
+                              return null;
+                            },
+                          ),
+                          SizedBox(height: size.height * 0.03),
+                          SizedBox(
+                            width: double.infinity,
+                            height: size.height * 0.065,
+                            child: ElevatedButton(
+                              onPressed: _isLoading ? null : _login,
+                              style: ElevatedButton.styleFrom(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                backgroundColor: primaryColor,
+                                elevation: 4,
+                              ),
+                              child: _isLoading
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Colors.white,
+                                            ),
+                                      ),
+                                    )
+                                  : const Text(
+                                      'MASUK',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 1.1,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                          SizedBox(height: size.height * 0.015),
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pushReplacementNamed(
+                                context,
+                                '/register',
+                              );
+                            },
+                            child: Text(
+                              'Belum punya akun? Daftar',
+                              style: TextStyle(
+                                color: primaryColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
